@@ -15,7 +15,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -75,8 +75,8 @@ public class TropicalSlimeEntity extends Monster implements Enemy {
         ItemStack itemstack = player.getItemInHand(hand);
         if (itemstack.getItem() != Items.BUCKET) return super.mobInteract(player, hand);
 
-        if (level().isClientSide) {
-            return super.mobInteract(player, hand);
+        if (level().isClientSide()) {
+            return InteractionResult.CONSUME;
         }
 
         remove(RemovalReason.KILLED);
@@ -84,7 +84,7 @@ public class TropicalSlimeEntity extends Monster implements Enemy {
         player.playSound(SoundEvents.SLIME_SQUISH, 1.0F, 1.0F);
         spawnWater();
         giveTropicalFishBucket(player, itemstack);
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     private void giveTropicalFishBucket(Player player, ItemStack itemstack) {
@@ -162,24 +162,14 @@ public class TropicalSlimeEntity extends Monster implements Enemy {
     }
 
     protected void damage(LivingEntity livingEntity) {
-        if (!isAlive()) {
-            return;
-        }
-        if (!isWithinMeleeAttackRange(livingEntity)) {
+        if (!(level() instanceof ServerLevel serverLevel) || !isAlive() || !isWithinMeleeAttackRange(livingEntity) || !hasLineOfSight(livingEntity)) {
             return;
         }
 
-        if (!hasLineOfSight(livingEntity)) {
-            return;
-        }
-
-        DamageSource damageSource = this.damageSources().mobAttack(this);
-        if (livingEntity.hurt(damageSource, this.getAttackDamage())) {
-            this.playSound(SoundEvents.SLIME_ATTACK, 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
-            Level level = this.level();
-            if (level instanceof ServerLevel serverLevel) {
-                EnchantmentHelper.doPostAttackEffects(serverLevel, livingEntity, damageSource);
-            }
+        DamageSource damageSource = damageSources().mobAttack(this);
+        if (livingEntity.hurtServer(serverLevel, damageSource, getAttackDamage())) {
+            playSound(SoundEvents.SLIME_ATTACK, 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+            EnchantmentHelper.doPostAttackEffects(serverLevel, livingEntity, damageSource);
         }
     }
 
@@ -214,7 +204,11 @@ public class TropicalSlimeEntity extends Monster implements Enemy {
     public void jumpFromGround() {
         Vec3 vec3 = getDeltaMovement();
         setDeltaMovement(vec3.x, getJumpPower(), vec3.z);
-        hasImpulse = true;
+        needsSync = true;
+    }
+
+    public int getSlimeSize() {
+        return size;
     }
 
     public SoundEvent getJumpSound() {

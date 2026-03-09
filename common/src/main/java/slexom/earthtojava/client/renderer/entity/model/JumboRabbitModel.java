@@ -1,8 +1,5 @@
 package slexom.earthtojava.client.renderer.entity.model;
 
-import com.google.common.collect.ImmutableList;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.EntityModel;
@@ -14,10 +11,10 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
-import slexom.earthtojava.entity.passive.JumboRabbitEntity;
+import slexom.earthtojava.client.renderer.entity.state.TexturedRabbitRenderState;
 
 @Environment(EnvType.CLIENT)
-public class JumboRabbitModel<T extends JumboRabbitEntity> extends EntityModel<T> {
+public class JumboRabbitModel extends EntityModel<TexturedRabbitRenderState> {
 
     private static final String LEFT_HAUNCH = "left_haunch";
     private static final String RIGHT_HAUNCH = "right_haunch";
@@ -31,11 +28,10 @@ public class JumboRabbitModel<T extends JumboRabbitEntity> extends EntityModel<T
     private final ModelPart head;
     private final ModelPart rightEar;
     private final ModelPart leftEar;
-    private final ModelPart tail;
     private final ModelPart nose;
-    private float jumpProgress;
 
     public JumboRabbitModel(ModelPart root) {
+        super(root);
         leftHindLeg = root.getChild(PartNames.LEFT_HIND_FOOT);
         rightHindLeg = root.getChild(PartNames.RIGHT_HIND_FOOT);
         leftHaunch = root.getChild(LEFT_HAUNCH);
@@ -46,7 +42,6 @@ public class JumboRabbitModel<T extends JumboRabbitEntity> extends EntityModel<T
         head = root.getChild(PartNames.HEAD);
         rightEar = root.getChild(PartNames.RIGHT_EAR);
         leftEar = root.getChild(PartNames.LEFT_EAR);
-        tail = root.getChild(PartNames.TAIL);
         nose = root.getChild(PartNames.NOSE);
     }
 
@@ -75,49 +70,22 @@ public class JumboRabbitModel<T extends JumboRabbitEntity> extends EntityModel<T
     }
 
     @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, int color) {
-        if (young) {
-            poseStack.pushPose();
-            poseStack.scale(0.56666666F, 0.56666666F, 0.56666666F);
-            poseStack.translate(0.0D, 1.375D, 0.125D);
-            ImmutableList.of(head, leftEar, rightEar, nose).forEach((modelPart) -> modelPart.render(poseStack, bufferIn, packedLightIn, packedOverlayIn, color));
-            poseStack.popPose();
-            poseStack.pushPose();
-            poseStack.scale(0.4F, 0.4F, 0.4F);
-            poseStack.translate(0.0D, 2.25D, 0.0D);
-            ImmutableList.of(leftHindLeg, rightHindLeg, leftHaunch, rightHaunch, body, leftFrontLeg, rightFrontLeg, tail).forEach(modelPart -> modelPart.render(poseStack, bufferIn, packedLightIn, packedOverlayIn, color));
-            poseStack.popPose();
-        } else {
-            poseStack.pushPose();
-            poseStack.scale(0.6F, 0.6F, 0.6F);
-            poseStack.translate(0.0D, 1.0D, 0.0D);
-            ImmutableList.of(leftHindLeg, rightHindLeg, leftHaunch, rightHaunch, body, leftFrontLeg, rightFrontLeg, head, rightEar, leftEar, tail, nose).forEach(modelPart -> modelPart.render(poseStack, bufferIn, packedLightIn, packedOverlayIn, color));
-            poseStack.popPose();
-        }
-    }
-
-    public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadyRot, float headxRot) {
-        float f = ageInTicks - (float) entity.tickCount;
-        nose.xRot = headxRot * ((float) Math.PI / 180F);
-        head.xRot = headxRot * ((float) Math.PI / 180F);
-        rightEar.xRot = headxRot * ((float) Math.PI / 180F);
-        leftEar.xRot = headxRot * ((float) Math.PI / 180F);
-        nose.yRot = netHeadyRot * ((float) Math.PI / 180F);
-        head.yRot = netHeadyRot * ((float) Math.PI / 180F);
+    public void setupAnim(TexturedRabbitRenderState state) {
+        super.setupAnim(state);
+        nose.xRot = state.xRot * ((float) Math.PI / 180F);
+        head.xRot = state.xRot * ((float) Math.PI / 180F);
+        rightEar.xRot = state.xRot * ((float) Math.PI / 180F);
+        leftEar.xRot = state.xRot * ((float) Math.PI / 180F);
+        nose.yRot = state.yRot * ((float) Math.PI / 180F);
+        head.yRot = state.yRot * ((float) Math.PI / 180F);
         rightEar.yRot = nose.yRot - 0.2617994F;
         leftEar.yRot = nose.yRot + 0.2617994F;
-        jumpProgress = Mth.sin(entity.getJumpCompletion(f) * (float) Math.PI);
+        float jumpProgress = Mth.sin(state.jumpCompletion * (float) Math.PI);
         leftHaunch.xRot = (jumpProgress * 50.0F - 21.0F) * ((float) Math.PI / 180F);
         rightHaunch.xRot = (jumpProgress * 50.0F - 21.0F) * ((float) Math.PI / 180F);
         leftHindLeg.xRot = jumpProgress * 50.0F * ((float) Math.PI / 180F);
         rightHindLeg.xRot = jumpProgress * 50.0F * ((float) Math.PI / 180F);
         leftFrontLeg.xRot = (jumpProgress * -40.0F - 11.0F) * ((float) Math.PI / 180F);
         rightFrontLeg.xRot = (jumpProgress * -40.0F - 11.0F) * ((float) Math.PI / 180F);
-    }
-
-    @Override
-    public void prepareMobModel(T entityIn, float limbSwing, float limbSwingAmount, float partialTick) {
-        super.prepareMobModel(entityIn, limbSwing, limbSwingAmount, partialTick);
-        jumpProgress = Mth.sin(entityIn.getJumpCompletion(partialTick) * (float) Math.PI);
     }
 }

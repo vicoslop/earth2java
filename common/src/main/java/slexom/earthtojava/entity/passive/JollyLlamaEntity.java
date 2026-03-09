@@ -2,15 +2,15 @@ package slexom.earthtojava.entity.passive;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
 import slexom.earthtojava.entity.ai.goal.JollyLlamaEatFernGoal;
 import slexom.earthtojava.entity.base.E2JBaseLlamaEntity;
 import slexom.earthtojava.init.SoundEventsInit;
@@ -38,13 +38,13 @@ public class JollyLlamaEntity extends E2JBaseLlamaEntity {
 		goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 	}
 
-	protected void customServerAiStep() {
+	protected void customServerAiStep(ServerLevel level) {
 		eatFernTimer = eatFernGoal.getTimer();
-		super.customServerAiStep();
+		super.customServerAiStep(level);
 	}
 
 	public void aiStep() {
-		if (level().isClientSide) {
+		if (level().isClientSide()) {
 			eatFernTimer = Math.max(0, eatFernTimer - 1);
 		}
 		super.aiStep();
@@ -92,7 +92,7 @@ public class JollyLlamaEntity extends E2JBaseLlamaEntity {
 	}
 
 	@Override
-	public boolean canTakeItem(ItemStack stack) {
+	public boolean canUseSlot(EquipmentSlot slot) {
 		return false;
 	}
 
@@ -104,11 +104,5 @@ public class JollyLlamaEntity extends E2JBaseLlamaEntity {
 	@Override
 	public boolean canMate(Animal other) {
 		return false;
-	}
-
-	@Override
-	@Nullable
-	public DyeColor getSwag() {
-		return null;
 	}
 }

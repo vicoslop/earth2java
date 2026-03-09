@@ -57,7 +57,7 @@ public class EntitySpawnConfigs {
             new EntitySpawnConfig(ModTags.HAS_BONE_SPIDER, MobCategory.MONSTER, EntityTypesInit.BONE_SPIDER_REGISTRY_OBJECT.get(), config.boneSpider),
             new EntitySpawnConfig(ModTags.HAS_BOULDERING_ZOMBIE, MobCategory.MONSTER, EntityTypesInit.BOULDERING_ZOMBIE_REGISTRY_OBJECT.get(), config.boulderingZombie),
             new EntitySpawnConfig(ModTags.HAS_LOBBER_ZOMBIE, MobCategory.MONSTER, EntityTypesInit.LOBBER_ZOMBIE_REGISTRY_OBJECT.get(), config.lobberZombie),
-            new EntitySpawnConfig(ModTags.HAS_SKELETON_WOLF, MobCategory.MONSTER, EntityTypesInit.SKELETON_WOLF_REGISTRY_OBJECT.get(), config.skeletonWolf),
+            // Temporarily disabled while model and audio issues are investigated.
             new EntitySpawnConfig(ModTags.HAS_TROPICAL_SLIME, MobCategory.MONSTER, EntityTypesInit.TROPICAL_SLIME_REGISTRY_OBJECT.get(), config.tropicalSlime),
             new EntitySpawnConfig(ModTags.HAS_VILER_WITCH, MobCategory.MONSTER, EntityTypesInit.VILER_WITCH_REGISTRY_OBJECT.get(), config.vilerWitch)
     );

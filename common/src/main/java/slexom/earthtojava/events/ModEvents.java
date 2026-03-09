@@ -1,11 +1,10 @@
 package slexom.earthtojava.events;
 
-import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.InteractionEvent;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -25,9 +24,9 @@ public class ModEvents {
 
 	private static void melonBlockShearEvent() {
 		InteractionEvent.RIGHT_CLICK_BLOCK.register((player, hand, pos, face) -> {
-			Level world = player.getCommandSenderWorld();
+			Level world = player.level();
 			if (world.isClientSide()) {
-				return EventResult.pass();
+				return InteractionResult.PASS;
 			}
 			BlockState blockState = world.getBlockState(pos);
 			Block block = blockState.getBlock();
@@ -40,12 +39,12 @@ public class ModEvents {
 					ItemEntity itemEntity = new ItemEntity(world, pos.getX() + 0.5D + direction.getStepX() * 0.65D, pos.getY() + 0.1D, pos.getZ() + 0.5D + direction.getStepZ() * 0.65D, new ItemStack(Items.MELON_SEEDS, 4));
 					itemEntity.setDeltaMovement(0.05D * direction.getStepX() + world.random.nextDouble() * 0.02D, 0.05D, 0.05D * direction.getStepZ() + world.random.nextDouble() * 0.02D);
 					world.addFreshEntity(itemEntity);
-					itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-					return EventResult.interrupt(world.isClientSide);
+					itemStack.hurtAndBreak(1, player, hand.asEquipmentSlot());
+					return InteractionResult.SUCCESS;
 				}
-				return EventResult.pass();
+				return InteractionResult.PASS;
 			}
-			return EventResult.pass();
+			return InteractionResult.PASS;
 		});
 
 

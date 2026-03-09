@@ -55,7 +55,7 @@ public final class EntityModelLayersInit {
     }
 
     public static ModelLayerLocation registerEntityModelLayer(String registryName, LayerDefinition modelPart) {
-        ModelLayerLocation entityModelLayer = new ModelLayerLocation(Utils.modResourceLocationOf(registryName), "main");
+        ModelLayerLocation entityModelLayer = new ModelLayerLocation(Utils.modIdentifierOf(registryName), "main");
         E2J_MODEL_LAYERS.put(entityModelLayer, () -> modelPart);
         EntityModelLayerRegistry.register(entityModelLayer, () -> modelPart);
 

@@ -6,15 +6,18 @@ import net.minecraft.client.model.QuadrupedModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartNames;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.*;
-import slexom.earthtojava.entity.passive.RainbowSheepEntity;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.SheepRenderState;
 
 @Environment(EnvType.CLIENT)
-public class RainbowSheepWoolModel<T extends RainbowSheepEntity> extends QuadrupedModel<T> {
-    private float headRotationAngleX;
+public class RainbowSheepWoolModel extends QuadrupedModel<SheepRenderState> {
 
     public RainbowSheepWoolModel(ModelPart root) {
-        super(root, false, 8.0F, 4.0F, 2.0F, 2.0F, 24);
+        super(root);
     }
 
     public static LayerDefinition getTexturedModelData() {
@@ -32,15 +35,9 @@ public class RainbowSheepWoolModel<T extends RainbowSheepEntity> extends Quadrup
     }
 
     @Override
-    public void prepareMobModel(T entityIn, float limbSwing, float limbSwingAmount, float partialTick) {
-        super.prepareMobModel(entityIn, limbSwing, limbSwingAmount, partialTick);
-        head.y = 6.0F + entityIn.getHeadEatPositionScale(partialTick) * 9.0F;
-        headRotationAngleX = entityIn.getHeadEatAngleScale(partialTick);
-    }
-
-    @Override
-    public void setupAnim(T entityIn, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-        super.setupAnim(entityIn, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-        head.xRot = headRotationAngleX;
+    public void setupAnim(SheepRenderState state) {
+        super.setupAnim(state);
+        this.head.y += state.headEatPositionScale * 9.0F * state.ageScale;
+        this.head.xRot = state.headEatAngleScale;
     }
 }

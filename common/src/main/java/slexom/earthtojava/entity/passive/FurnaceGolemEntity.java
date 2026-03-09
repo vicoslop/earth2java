@@ -15,7 +15,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
@@ -55,13 +55,13 @@ public class FurnaceGolemEntity extends IronGolem {
     }
 
     @Override
-    public boolean doHurtTarget(Entity entity) {
+    public boolean doHurtTarget(ServerLevel level, Entity entity) {
         attackTimer = 10;
-        level().broadcastEntityEvent(this, (byte) 4);
+        level.broadcastEntityEvent(this, (byte) 4);
         float f = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
         float g = (int) f > 0 ? f / 2.0F + (float) this.random.nextInt((int) f) : f;
         DamageSource damageSource = this.damageSources().onFire();
-        boolean hurt = entity.hurt(damageSource, g);
+        boolean hurt = entity.hurtServer(level, damageSource, g);
         if (hurt) {
             double knockBackResistance;
             if (entity instanceof LivingEntity livingEntity) {
@@ -73,10 +73,7 @@ public class FurnaceGolemEntity extends IronGolem {
             double d = knockBackResistance;
             double e = Math.max(0.0, 1.0 - d);
             entity.setDeltaMovement(entity.getDeltaMovement().add(0.0, 0.4000000059604645 * e, 0.0));
-            Level level = this.level();
-            if (level instanceof ServerLevel serverLevel) {
-                EnchantmentHelper.doPostAttackEffects(serverLevel, entity, damageSource);
-            }
+            EnchantmentHelper.doPostAttackEffects(level, entity, damageSource);
         }
         playSound(SoundEventsInit.FURNACE_GOLEM_ATTACK.get(), 1.0F, 1.0F);
         return hurt;
@@ -85,26 +82,28 @@ public class FurnaceGolemEntity extends IronGolem {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (isAngry()) {
-            float rand = random.nextFloat();
-            if (rand > 0.80F && rand <= 0.83F) {
-                int x = Mth.floor(getX());
-                int y = Mth.floor(getY());
-                int z = Mth.floor(getZ());
-                BlockPos ground = new BlockPos(x, y - 1, z);
-                BlockPos around = ground.offset(random.nextInt(3) - 1, 0, random.nextInt(3) - 1);
-                BlockPos above = around.above();
-                boolean solidFace = level().getBlockState(around).isFaceSturdy(level(), around, Direction.UP);
-                boolean aboveIsAir = level().getBlockState(above).isAir();
+        if (level() instanceof ServerLevel serverLevel) {
+            if (isAngry()) {
+                float rand = random.nextFloat();
+                if (rand > 0.80F && rand <= 0.83F) {
+                    int x = Mth.floor(getX());
+                    int y = Mth.floor(getY());
+                    int z = Mth.floor(getZ());
+                    BlockPos ground = new BlockPos(x, y - 1, z);
+                    BlockPos around = ground.offset(random.nextInt(3) - 1, 0, random.nextInt(3) - 1);
+                    BlockPos above = around.above();
+                    boolean solidFace = level().getBlockState(around).isFaceSturdy(level(), around, Direction.UP);
+                    boolean aboveIsAir = level().getBlockState(above).isAir();
 
-                if (solidFace && aboveIsAir) {
-                    level().setBlock(above, Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
+                    if (solidFace && aboveIsAir) {
+                        level().setBlock(above, Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
+                    }
                 }
             }
-        }
 
-        if (isInWaterOrBubble()) {
-            hurt(damageSources().drown(), 5.0F);
+            if (isInWater()) {
+                hurtServer(serverLevel, damageSources().drown(), 5.0F);
+            }
         }
 
         blinkManager.tickBlink();

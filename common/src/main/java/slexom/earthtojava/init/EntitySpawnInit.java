@@ -47,7 +47,7 @@ public final class EntitySpawnInit {
     private static void registerEntities() {
         for (EntitySpawnConfig mobSpawnConfig : EntitySpawnConfigs.ENTITY_SPAWN_CONFIGS) {
             if (mobSpawnConfig.shouldSpawn()) {
-                BiomeModifications.addProperties(mobSpawnConfig.predicate(), (biomeContext, mutable) -> mutable.getSpawnProperties().addSpawn(mobSpawnConfig.category(), mobSpawnConfig.spawnerData()));
+                BiomeModifications.addProperties(mobSpawnConfig.predicate(), (biomeContext, mutable) -> mutable.getSpawnProperties().addSpawn(mobSpawnConfig.category(), mobSpawnConfig.spawnerData(), mobSpawnConfig.weight()));
             }
         }
     }

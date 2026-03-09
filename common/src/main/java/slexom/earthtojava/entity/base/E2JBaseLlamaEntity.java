@@ -3,7 +3,7 @@ package slexom.earthtojava.entity.base;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.horse.Llama;
+import net.minecraft.world.entity.animal.equine.Llama;
 import net.minecraft.world.level.Level;
 import slexom.earthtojava.entity.BlinkManager;
 

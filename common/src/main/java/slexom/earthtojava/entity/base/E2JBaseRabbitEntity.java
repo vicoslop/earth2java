@@ -1,11 +1,12 @@
 package slexom.earthtojava.entity.base;
 
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.animal.Rabbit;
+import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import slexom.earthtojava.entity.BlinkManager;
@@ -34,7 +35,7 @@ public class E2JBaseRabbitEntity extends Rabbit {
 
 	@Override
 	public E2JBaseRabbitEntity getBreedOffspring(ServerLevel world, AgeableMob other) {
-		return variantManager.getChild(this, other).create(world);
+		return variantManager.getChild(this, other).create(world, EntitySpawnReason.BREEDING);
 	}
 
 }

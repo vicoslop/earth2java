@@ -9,7 +9,7 @@ import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.autoconfig.serializer.GsonConfigSerializer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.CreativeModeTab;
@@ -37,7 +37,7 @@ public class Earth2JavaMod {
     public static final Registrar<SoundEvent> SOUND_EVENT_REGISTRAR = REGISTRIES.get().get(Registries.SOUND_EVENT);
     public static final Registrar<CreativeModeTab> TABS = REGISTRIES.get().get(Registries.CREATIVE_MODE_TAB);
 
-    public static final ResourceLocation ITEM_GROUP_IDENTIFIER = ResourceLocation.fromNamespaceAndPath(MOD_ID, "group");
+    public static final Identifier ITEM_GROUP_IDENTIFIER = Identifier.fromNamespaceAndPath(MOD_ID, "group");
 
 
     public static final RegistrySupplier<CreativeModeTab> CREATIVE_TAB_SUPPLIER = TABS.register(

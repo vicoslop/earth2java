@@ -7,8 +7,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Shearable;
-import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShearsItem;
@@ -24,26 +25,27 @@ public abstract class FlowerPlacingCowEntity extends E2JBaseCowEntity implements
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);
-        if (itemStack.getItem() instanceof ShearsItem && readyForShearing()) {
-            shear(SoundSource.PLAYERS);
-            if (!level().isClientSide) {
-                itemStack.hurtAndBreak(1, player,  getSlotForHand(hand));
+        if (itemStack.getItem() instanceof ShearsItem) {
+            if (level() instanceof ServerLevel serverLevel && readyForShearing()) {
+                shear(serverLevel, SoundSource.PLAYERS, itemStack);
+                itemStack.hurtAndBreak(1, player, hand.asEquipmentSlot());
+                return InteractionResult.SUCCESS;
             }
-            return InteractionResult.sidedSuccess(level().isClientSide);
+            return InteractionResult.CONSUME;
         }
         return super.mobInteract(player, hand);
     }
 
-    public void shear(SoundSource soundSource) {
-        level().playSound(null, this, SoundEvents.MOOSHROOM_SHEAR, soundSource, 1.0F, 1.0F);
-        if (level().isClientSide()) return;
+    @Override
+    public void shear(ServerLevel level, SoundSource soundSource, ItemStack tool) {
+        level.playSound(null, this, SoundEvents.MOOSHROOM_SHEAR, soundSource, 1.0F, 1.0F);
 
-        Cow cowEntity = EntityType.COW.create(level());
+        Cow cowEntity = EntityType.COW.create(level, EntitySpawnReason.CONVERSION);
         if (cowEntity == null) return;
 
-        ((ServerLevel) level()).sendParticles(ParticleTypes.EXPLOSION, getX(), getY(0.5D), getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(0.5D), getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
         discard();
-        cowEntity.moveTo(getX(), getY(), getZ(), getYRot(), getXRot());
+        cowEntity.snapTo(getX(), getY(), getZ(), getYRot(), getXRot());
         cowEntity.setHealth(getHealth());
         cowEntity.yBodyRot = yBodyRot;
         if (hasCustomName()) {
@@ -54,7 +56,7 @@ public abstract class FlowerPlacingCowEntity extends E2JBaseCowEntity implements
             cowEntity.setPersistenceRequired();
         }
         cowEntity.setInvulnerable(isInvulnerable());
-        level().addFreshEntity(cowEntity);
+        level.addFreshEntity(cowEntity);
 
         dropCustomItems();
     }

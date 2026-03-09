@@ -8,8 +8,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownLingeringPotion;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
 import net.minecraft.world.entity.raid.Raider;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -64,7 +67,7 @@ public class VilerWitchEntity extends Witch {
                 potion = Potions.REGENERATION;
             }
             setTarget(null);
-        } else if (distance >= 8.0D && !target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) {
+        } else if (distance >= 8.0D && !target.hasEffect(MobEffects.SLOWNESS)) {
             potion = Potions.SLOWNESS;
         } else if (target.getHealth() >= 8.0F && !target.hasEffect(MobEffects.POISON)) {
             potion = Potions.POISON;
@@ -72,11 +75,14 @@ public class VilerWitchEntity extends Witch {
             potion = Potions.WEAKNESS;
         }
 
-        ThrownPotion thrownPotion = new ThrownPotion(this.level(), this);
+        ItemStack potionStack;
+        AbstractThrownPotion thrownPotion;
         if (potion == Potions.HARMING || potion == Potions.POISON) {
-            thrownPotion.setItem(PotionContents.createItemStack(Items.LINGERING_POTION, potion));
+            potionStack = PotionContents.createItemStack(Items.LINGERING_POTION, potion);
+            thrownPotion = new ThrownLingeringPotion(this.level(), this, potionStack);
         } else {
-            thrownPotion.setItem(PotionContents.createItemStack(Items.SPLASH_POTION, potion));
+            potionStack = PotionContents.createItemStack(Items.SPLASH_POTION, potion);
+            thrownPotion = new ThrownSplashPotion(this.level(), this, potionStack);
         }
 
         thrownPotion.setXRot(thrownPotion.getXRot() - -20.0F);

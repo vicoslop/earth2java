@@ -1,22 +1,37 @@
 package slexom.earthtojava.entity.passive;
 
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.TimeUtil;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.Shearable;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.ai.goal.BreedGoal;
+import net.minecraft.world.entity.ai.goal.EatBlockGoal;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.FollowParentGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 import slexom.earthtojava.entity.ai.goal.HornedSheepActiveTargetGoal;
 import slexom.earthtojava.entity.ai.goal.HornedSheepMeleeAttackGoal;
@@ -24,23 +39,21 @@ import slexom.earthtojava.entity.ai.goal.HornedSheepRevengeGoal;
 import slexom.earthtojava.entity.base.E2JBaseSheepEntity;
 import slexom.earthtojava.utils.Utils;
 
-import java.util.UUID;
-
 
 public class HornedSheepEntity extends E2JBaseSheepEntity implements NeutralMob, Shearable {
 
     private static final EntityDataAccessor<Byte> DATA_FLAGS_ID = SynchedEntityData.defineId(HornedSheepEntity.class, EntityDataSerializers.BYTE);
-    private static final EntityDataAccessor<Integer> ANGER_TIME = SynchedEntityData.defineId(HornedSheepEntity.class, EntityDataSerializers.INT);
     private static final UniformInt ANGER_TIME_RANGE = TimeUtil.rangeOfSeconds(20, 39);
+    private long persistentAngerEndTime = NeutralMob.NO_ANGER_END_TIME;
+    private @Nullable EntityReference<LivingEntity> persistentAngerTarget;
     private EatBlockGoal eatGrassGoal;
-    private UUID lastHurtBy;
 
     public HornedSheepEntity(EntityType<? extends HornedSheepEntity> type, Level world) {
         super(type, world);
     }
 
     public static AttributeSupplier.Builder createHornedSheepAttributes() {
-        return Mob.createMobAttributes()
+        return Animal.createAnimalAttributes()
                 .add(Attributes.MAX_HEALTH, 8.0D)
                 .add(Attributes.FOLLOW_RANGE, 48.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.23D)
@@ -50,7 +63,6 @@ public class HornedSheepEntity extends E2JBaseSheepEntity implements NeutralMob,
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_FLAGS_ID, (byte) 0);
-        builder.define(ANGER_TIME, 0);
     }
 
     protected void registerGoals() {
@@ -68,49 +80,38 @@ public class HornedSheepEntity extends E2JBaseSheepEntity implements NeutralMob,
         targetSelector.addGoal(2, new HornedSheepActiveTargetGoal(this));
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        addPersistentAngerSaveData(compound);
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        addPersistentAngerSaveData(output);
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        readPersistentAngerSaveData(level(), compound);
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        readPersistentAngerSaveData(level(), input);
     }
 
+    @Override
     public void setLastHurtByMob(@Nullable LivingEntity livingBase) {
         super.setLastHurtByMob(livingBase);
-        if (livingBase != null) {
-            lastHurtBy = livingBase.getUUID();
-        }
     }
 
-    protected void customServerAiStep() {
-        if (isAngry()) {
-            int i = getAnger();
-            setAnger(i - 1);
-            LivingEntity livingentity = getTarget();
-            if (i == 0 && livingentity != null) {
-                setSheepAttacker(livingentity);
-            }
-        }
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        updatePersistentAnger(level, true);
+        super.customServerAiStep(level);
     }
 
+    @Override
     public boolean isAngry() {
-        return getAnger() > 0;
+        return NeutralMob.super.isAngry();
     }
 
-    private int getAnger() {
-        return entityData.get(ANGER_TIME);
-    }
-
-    private void setAnger(int angerTime) {
-        entityData.set(ANGER_TIME, angerTime);
-    }
-
+    @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             boolean flag = isAngry() && getTarget() != null && getTarget().distanceToSqr(this) < 4.0D;
             setNearTarget(flag);
         }
@@ -130,7 +131,7 @@ public class HornedSheepEntity extends E2JBaseSheepEntity implements NeutralMob,
 
     public ResourceKey<LootTable> getDefaultLootTable() {
         if (isSheared()) {
-            return getType().getDefaultLootTable();
+            return getType().getDefaultLootTable().orElseThrow();
         }
 
         return switch (getColor()) {
@@ -154,50 +155,51 @@ public class HornedSheepEntity extends E2JBaseSheepEntity implements NeutralMob,
     }
 
     public boolean setSheepAttacker(Entity attacker) {
-        setAnger(400 + random.nextInt(400));
         if (attacker instanceof LivingEntity) {
-            setLastHurtByMob((LivingEntity) attacker);
+            LivingEntity livingEntity = (LivingEntity) attacker;
+            setLastHurtByMob(livingEntity);
+            setTarget(livingEntity);
+            setPersistentAngerTarget(EntityReference.of(livingEntity));
+            setPersistentAngerEndTime(level().getGameTime() + 400L + random.nextInt(400));
         }
         return true;
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (isInvulnerableTo(source)) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (isInvulnerableTo(level, source)) {
             return false;
         }
         Entity entity = source.getEntity();
-        if (!level().isClientSide && entity instanceof Player && !((Player) entity).isCreative() && hasLineOfSight(entity) && !isNoAi()) {
+        if (entity instanceof Player player && !player.isCreative() && hasLineOfSight(entity) && !isNoAi()) {
             setSheepAttacker(entity);
         }
-        return super.hurt(source, amount);
-    }
-
-
-    @Override
-    public int getRemainingPersistentAngerTime() {
-        return entityData.get(ANGER_TIME);
+        return super.hurtServer(level, source, amount);
     }
 
     @Override
-    public void setRemainingPersistentAngerTime(int ticks) {
-        entityData.set(ANGER_TIME, ticks);
-    }
-
-    @Nullable
-    @Override
-    public UUID getPersistentAngerTarget() {
-        return lastHurtBy;
+    public long getPersistentAngerEndTime() {
+        return this.persistentAngerEndTime;
     }
 
     @Override
-    public void setPersistentAngerTarget(@Nullable UUID uuid) {
-        lastHurtBy = uuid;
+    public void setPersistentAngerEndTime(long endTime) {
+        this.persistentAngerEndTime = endTime;
+    }
+
+    @Override
+    public @Nullable EntityReference<LivingEntity> getPersistentAngerTarget() {
+        return this.persistentAngerTarget;
+    }
+
+    @Override
+    public void setPersistentAngerTarget(@Nullable EntityReference<LivingEntity> persistentAngerTarget) {
+        this.persistentAngerTarget = persistentAngerTarget;
     }
 
     @Override
     public void startPersistentAngerTimer() {
-        setRemainingPersistentAngerTime(ANGER_TIME_RANGE.sample(random));
+        setTimeToRemainAngry(ANGER_TIME_RANGE.sample(random));
     }
 
 

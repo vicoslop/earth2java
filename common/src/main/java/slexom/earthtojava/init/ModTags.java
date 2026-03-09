@@ -57,7 +57,7 @@ public class ModTags {
 
 
     private static TagKey<Biome> registerBiomeTag(String name) {
-        return TagKey.create(Registries.BIOME, Utils.modResourceLocationOf(name));
+        return TagKey.create(Registries.BIOME, Utils.modIdentifierOf(name));
     }
 
     public static void init() {

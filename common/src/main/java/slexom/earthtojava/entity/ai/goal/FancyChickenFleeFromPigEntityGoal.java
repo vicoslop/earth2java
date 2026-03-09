@@ -2,7 +2,7 @@ package slexom.earthtojava.entity.ai.goal;
 
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
-import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.pig.Pig;
 import slexom.earthtojava.init.SoundEventsInit;
 
 public class FancyChickenFleeFromPigEntityGoal extends AvoidEntityGoal<Pig> {

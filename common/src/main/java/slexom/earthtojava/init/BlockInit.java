@@ -1,6 +1,8 @@
 package slexom.earthtojava.init;
 
 import dev.architectury.registry.registries.RegistrySupplier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.*;
@@ -26,23 +28,20 @@ public final class BlockInit {
     public static final RegistrySupplier<Block> RAINBOW_BED;
     public static final RegistrySupplier<Block> RAINBOW_CARPET;
     public static final RegistrySupplier<Block> RAINBOW_WOOL;
-    private static final BlockBehaviour.Properties FLOWERS_SETTINGS = BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().instabreak().sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY);
-    private static final BlockBehaviour.Properties CARVED_MELON_SETTINGS = BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).strength(1.0F).sound(SoundType.WOOD).isValidSpawn((state, world, pos, type) -> true).pushReaction(PushReaction.DESTROY);
-    private static final BlockBehaviour.Properties POTTED_FLOWER_SETTINGS = BlockBehaviour.Properties.of().instabreak().noOcclusion().pushReaction(PushReaction.DESTROY);
 
 
     static {
-        BUTTERCUP = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modResourceLocationOf("buttercup"), () -> new FlowerBlock(MobEffects.JUMP, 5, FLOWERS_SETTINGS));
-        PINK_DAISY = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modResourceLocationOf("pink_daisy"), () -> new FlowerBlock(MobEffects.JUMP, 5, FLOWERS_SETTINGS));
-        CARVED_MELON = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modResourceLocationOf("carved_melon"), () -> new CarvedMelonBlock(CARVED_MELON_SETTINGS));
-        MELON_GOLEM_HEAD_BLINK = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modResourceLocationOf("melon_golem_blink"), () -> new CarvedMelonBlock(CARVED_MELON_SETTINGS));
-        MELON_GOLEM_HEAD_SHOOT = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modResourceLocationOf("melon_golem_shoot"), () -> new CarvedMelonBlock(CARVED_MELON_SETTINGS));
-        MELON_LANTERN = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modResourceLocationOf("melon_lantern"), () -> new CarvedMelonBlock(CARVED_MELON_SETTINGS.lightLevel(state -> 15)));
-        POTTED_BUTTERCUP = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modResourceLocationOf("potted_buttercup"), () -> new FlowerPotBlock(BUTTERCUP.get(), POTTED_FLOWER_SETTINGS));
-        POTTED_PINK_DAISY = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modResourceLocationOf("potted_pink_daisy"), () -> new FlowerPotBlock(PINK_DAISY.get(), POTTED_FLOWER_SETTINGS));
-        RAINBOW_BED = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modResourceLocationOf("rainbow_bed"), () -> new RainbowBedBlock(DyeColor.WHITE, BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).sound(SoundType.WOOD).strength(0.2F).noOcclusion().ignitedByLava().pushReaction(PushReaction.DESTROY)));
-        RAINBOW_CARPET = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modResourceLocationOf("rainbow_carpet"), () -> new CarpetBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.1F).sound(SoundType.WOOL).ignitedByLava()));
-        RAINBOW_WOOL = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modResourceLocationOf("rainbow_wool"), () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).instrument(NoteBlockInstrument.GUITAR).strength(0.8F).sound(SoundType.WOOL).ignitedByLava()));
+        BUTTERCUP = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modIdentifierOf("buttercup"), () -> new FlowerBlock(MobEffects.JUMP_BOOST, 5.0F, flowerSettings("buttercup")));
+        PINK_DAISY = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modIdentifierOf("pink_daisy"), () -> new FlowerBlock(MobEffects.JUMP_BOOST, 5.0F, flowerSettings("pink_daisy")));
+        CARVED_MELON = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modIdentifierOf("carved_melon"), () -> new CarvedMelonBlock(carvedMelonSettings("carved_melon")));
+        MELON_GOLEM_HEAD_BLINK = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modIdentifierOf("melon_golem_blink"), () -> new CarvedMelonBlock(carvedMelonSettings("melon_golem_blink")));
+        MELON_GOLEM_HEAD_SHOOT = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modIdentifierOf("melon_golem_shoot"), () -> new CarvedMelonBlock(carvedMelonSettings("melon_golem_shoot")));
+        MELON_LANTERN = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modIdentifierOf("melon_lantern"), () -> new CarvedMelonBlock(carvedMelonSettings("melon_lantern").lightLevel(state -> 15)));
+        POTTED_BUTTERCUP = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modIdentifierOf("potted_buttercup"), () -> new FlowerPotBlock(BUTTERCUP.get(), pottedFlowerSettings("potted_buttercup")));
+        POTTED_PINK_DAISY = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modIdentifierOf("potted_pink_daisy"), () -> new FlowerPotBlock(PINK_DAISY.get(), pottedFlowerSettings("potted_pink_daisy")));
+        RAINBOW_BED = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modIdentifierOf("rainbow_bed"), () -> new RainbowBedBlock(DyeColor.WHITE, rainbowBedSettings()));
+        RAINBOW_CARPET = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modIdentifierOf("rainbow_carpet"), () -> new CarpetBlock(rainbowCarpetSettings()));
+        RAINBOW_WOOL = Earth2JavaMod.BLOCK_REGISTRAR.register(Utils.modIdentifierOf("rainbow_wool"), () -> new Block(rainbowWoolSettings()));
     }
 
     private BlockInit() {
@@ -73,6 +72,69 @@ public final class BlockInit {
     private static void flammableBlock(Block block, int encouragement, int flammability) {
         FireBlock fire = (FireBlock) Blocks.FIRE;
         fire.setFlammable(block, encouragement, flammability);
+    }
+
+    private static ResourceKey<Block> blockKey(String registryName) {
+        return ResourceKey.create(Registries.BLOCK, Utils.modIdentifierOf(registryName));
+    }
+
+    private static BlockBehaviour.Properties flowerSettings(String registryName) {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.PLANT)
+                .noCollision()
+                .instabreak()
+                .sound(SoundType.GRASS)
+                .offsetType(BlockBehaviour.OffsetType.XZ)
+                .pushReaction(PushReaction.DESTROY)
+                .setId(blockKey(registryName));
+    }
+
+    private static BlockBehaviour.Properties carvedMelonSettings(String registryName) {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_LIGHT_GREEN)
+                .strength(1.0F)
+                .sound(SoundType.WOOD)
+                .isValidSpawn((state, world, pos, type) -> true)
+                .pushReaction(PushReaction.DESTROY)
+                .setId(blockKey(registryName));
+    }
+
+    private static BlockBehaviour.Properties pottedFlowerSettings(String registryName) {
+        return BlockBehaviour.Properties.of()
+                .instabreak()
+                .noOcclusion()
+                .pushReaction(PushReaction.DESTROY)
+                .setId(blockKey(registryName));
+    }
+
+    private static BlockBehaviour.Properties rainbowBedSettings() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOL)
+                .sound(SoundType.WOOD)
+                .strength(0.2F)
+                .noOcclusion()
+                .ignitedByLava()
+                .pushReaction(PushReaction.DESTROY)
+                .setId(blockKey("rainbow_bed"));
+    }
+
+    private static BlockBehaviour.Properties rainbowCarpetSettings() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.SNOW)
+                .strength(0.1F)
+                .sound(SoundType.WOOL)
+                .ignitedByLava()
+                .setId(blockKey("rainbow_carpet"));
+    }
+
+    private static BlockBehaviour.Properties rainbowWoolSettings() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.SNOW)
+                .instrument(NoteBlockInstrument.GUITAR)
+                .strength(0.8F)
+                .sound(SoundType.WOOL)
+                .ignitedByLava()
+                .setId(blockKey("rainbow_wool"));
     }
 
 

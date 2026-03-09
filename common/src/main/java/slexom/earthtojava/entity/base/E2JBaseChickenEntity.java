@@ -1,10 +1,10 @@
 package slexom.earthtojava.entity.base;
 
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.Chicken;
+import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -23,7 +23,7 @@ public class E2JBaseChickenEntity extends Chicken {
 	}
 
 	public static AttributeSupplier.Builder createChickenAttributes() {
-		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 4.0D).add(Attributes.MOVEMENT_SPEED, 0.25D);
+		return Chicken.createAttributes();
 	}
 
 	@Override
@@ -34,7 +34,7 @@ public class E2JBaseChickenEntity extends Chicken {
 
 	@Override
 	public E2JBaseChickenEntity getBreedOffspring(ServerLevel world, AgeableMob other) {
-		return variantManager.getChild(this, other).create(world);
+		return variantManager.getChild(this, other).create(world, EntitySpawnReason.BREEDING);
 	}
 
 }

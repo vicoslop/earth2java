@@ -1,9 +1,10 @@
 package slexom.earthtojava.entity.ai.goal;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -63,16 +64,17 @@ public class JollyLlamaEatFernGoal extends Goal {
         timer = Math.max(0, timer - 1);
         if (timer == adjustedTickDelay(4)) {
             BlockPos blockPos = mob.blockPosition();
+            boolean mobGriefing = world instanceof ServerLevel serverLevel && serverLevel.getGameRules().get(GameRules.MOB_GRIEFING);
             if (FERN_PREDICATE.test(world.getBlockState(blockPos))) {
                 mob.playSound(SoundEventsInit.JOLLY_LLAMA_DETECT_FERN.get(), 1.0f, 1.0f);
-                if (world.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+                if (mobGriefing) {
                     world.destroyBlock(blockPos, false);
                 }
                 mob.ate();
             } else {
                 BlockPos blockPos2 = blockPos.below();
                 if (world.getBlockState(blockPos2).is(Blocks.FERN)) {
-                    if (world.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+                    if (mobGriefing) {
                         world.levelEvent(2001, blockPos2, Block.getId(Blocks.FERN.defaultBlockState()));
                         world.setBlock(blockPos2, Blocks.DIRT.defaultBlockState(), 2);
                     }

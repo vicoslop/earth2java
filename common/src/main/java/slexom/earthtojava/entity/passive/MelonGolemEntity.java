@@ -1,15 +1,14 @@
 package slexom.earthtojava.entity.passive;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -19,15 +18,18 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.AbstractGolem;
+import net.minecraft.world.entity.animal.golem.AbstractGolem;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import slexom.earthtojava.entity.BlinkManager;
@@ -60,7 +62,7 @@ public class MelonGolemEntity extends AbstractGolem implements RangedAttackMob {
         goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(4, new RandomLookAroundGoal(this));
         goalSelector.addGoal(5, new MelonGolemHopGoal(this));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal(this, Mob.class, 10, true, false, (entity) -> entity instanceof Enemy && !(entity instanceof TropicalSlimeEntity)));
+        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false, (entity, level) -> entity instanceof Enemy && !(entity instanceof TropicalSlimeEntity)));
     }
 
     @Override
@@ -71,29 +73,25 @@ public class MelonGolemEntity extends AbstractGolem implements RangedAttackMob {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putBoolean("Pumpkin", isMelonEquipped());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("Pumpkin", isMelonEquipped());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        if (compound.contains("Pumpkin")) {
-            setMelonEquipped(compound.getBoolean("Pumpkin"));
-        }
-
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        setMelonEquipped(input.getBooleanOr("Pumpkin", true));
     }
 
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide) {
-
-            if (level().getBiome(blockPosition()).is(BiomeTags.SNOW_GOLEM_MELTS)) {
-                hurt(damageSources().onFire(), 1.0f);
+        if (level() instanceof ServerLevel serverLevel) {
+            if (serverLevel.environmentAttributes().getValue(EnvironmentAttributes.SNOW_GOLEM_MELTS, position())) {
+                hurtServer(serverLevel, damageSources().onFire(), 1.0f);
             }
-            if (!level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+            if (!serverLevel.getGameRules().get(GameRules.MOB_GRIEFING)) {
                 return;
             }
             BlockState blockState = Blocks.SNOW.defaultBlockState();
@@ -179,7 +177,7 @@ public class MelonGolemEntity extends AbstractGolem implements RangedAttackMob {
     public void jumpFromGround() {
         Vec3 vec3 = getDeltaMovement();
         setDeltaMovement(vec3.x, getJumpPower(), vec3.z);
-        hasImpulse = true;
+        needsSync = true;
     }
 
 }

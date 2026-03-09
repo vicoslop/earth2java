@@ -5,6 +5,7 @@ import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -17,7 +18,7 @@ import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.block.state.pattern.BlockPattern;
 import net.minecraft.world.level.block.state.pattern.BlockPatternBuilder;
 import net.minecraft.world.level.block.state.predicate.BlockStatePredicate;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import org.jetbrains.annotations.Nullable;
 import slexom.earthtojava.entity.passive.MelonGolemEntity;
 import slexom.earthtojava.init.BlockInit;
@@ -26,7 +27,7 @@ import slexom.earthtojava.init.EntityTypesInit;
 import java.util.function.Predicate;
 
 public class CarvedMelonBlock extends HorizontalDirectionalBlock {
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     public static final MapCodec<CarvedMelonBlock> CODEC = simpleCodec(CarvedMelonBlock::new);
     private static final Predicate<BlockState> IS_MELON = blockState -> blockState != null && (blockState.is(BlockInit.CARVED_MELON.get()) || blockState.is(BlockInit.MELON_LANTERN.get()));
     @Nullable
@@ -55,7 +56,7 @@ public class CarvedMelonBlock extends HorizontalDirectionalBlock {
     private void trySpawnGolem(Level level, BlockPos pos) {
         BlockPattern.BlockPatternMatch blockPatternMatch = getOrCreateSnowGolemFull().find(level, pos);
         if (blockPatternMatch != null) {
-            MelonGolemEntity melonGolemEntity = EntityTypesInit.MELON_GOLEM_REGISTRY_OBJECT.get().create(level);
+            MelonGolemEntity melonGolemEntity = EntityTypesInit.MELON_GOLEM_REGISTRY_OBJECT.get().create(level, EntitySpawnReason.TRIGGERED);
 
             if (melonGolemEntity != null) {
                 spawnGolemInWorld(level, blockPatternMatch, melonGolemEntity, blockPatternMatch.getBlock(0, 2, 0).getPos());
@@ -65,7 +66,7 @@ public class CarvedMelonBlock extends HorizontalDirectionalBlock {
 
     public static void spawnGolemInWorld(Level level, BlockPattern.BlockPatternMatch patternMatch, MelonGolemEntity entity, BlockPos pos) {
         clearPatternBlocks(level, patternMatch);
-        entity.moveTo(pos.getX() + 0.5, pos.getY() + 0.05, pos.getZ() + 0.5, 0.0F, 0.0F);
+        entity.snapTo(pos.getX() + 0.5, pos.getY() + 0.05, pos.getZ() + 0.5, 0.0F, 0.0F);
         level.addFreshEntity(entity);
         for (ServerPlayer serverPlayer : level.getEntitiesOfClass(ServerPlayer.class, entity.getBoundingBox().inflate(5.0D))) {
             CriteriaTriggers.SUMMONED_ENTITY.trigger(serverPlayer, entity);
@@ -88,7 +89,7 @@ public class CarvedMelonBlock extends HorizontalDirectionalBlock {
         for (int i = 0; i < patternMatch.getWidth(); ++i) {
             for (int j = 0; j < patternMatch.getHeight(); ++j) {
                 BlockInWorld blockInWorld = patternMatch.getBlock(i, j, 0);
-                level.blockUpdated(blockInWorld.getPos(), Blocks.AIR);
+                level.updateNeighborsAt(blockInWorld.getPos(), Blocks.AIR);
             }
         }
     }

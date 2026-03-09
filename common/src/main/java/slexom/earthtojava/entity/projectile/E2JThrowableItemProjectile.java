@@ -10,8 +10,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
@@ -24,11 +25,11 @@ public abstract class E2JThrowableItemProjectile extends ThrowableItemProjectile
     }
 
     public E2JThrowableItemProjectile(EntityType<? extends E2JThrowableItemProjectile> entityType, LivingEntity owner, Level world) {
-        super(entityType, owner, world);
+        super(entityType, owner, world, ItemStack.EMPTY);
     }
 
     public E2JThrowableItemProjectile(EntityType<? extends E2JThrowableItemProjectile> entityType, double x, double y, double z, Level world) {
-        super(entityType, x, y, z, world);
+        super(entityType, x, y, z, world, ItemStack.EMPTY);
     }
 
     @Override
@@ -62,7 +63,7 @@ public abstract class E2JThrowableItemProjectile extends ThrowableItemProjectile
     @Override
     protected void onHit(HitResult hitResult) {
         super.onHit(hitResult);
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             level().broadcastEntityEvent(this, (byte) 3);
             discard();
         }

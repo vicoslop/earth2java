@@ -1,6 +1,7 @@
 package slexom.earthtojava.mixins;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
@@ -63,7 +64,7 @@ public class CarvedPumpkinBlockMixin {
         BlockPattern.BlockPatternMatch result = earth2java$getFurnaceGolemPattern().find(level, blockPos);
         if (result == null) return;
 
-        FurnaceGolemEntity furnaceGolemEntity = EntityTypesInit.FURNACE_GOLEM_REGISTRY_OBJECT.get().create(level);
+        FurnaceGolemEntity furnaceGolemEntity = EntityTypesInit.FURNACE_GOLEM_REGISTRY_OBJECT.get().create(level, EntitySpawnReason.EVENT);
         if (furnaceGolemEntity == null) return;
 
         furnaceGolemEntity.setPlayerCreated(true);

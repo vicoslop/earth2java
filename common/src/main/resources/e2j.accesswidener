@@ -1,7 +1,5 @@
 accessWidener v1 named
 
-accessible field net/minecraft/client/model/ChickenModel head Lnet/minecraft/client/model/geom/ModelPart;
-
 accessible class net/minecraft/world/level/block/entity/BlockEntityType$BlockEntitySupplier
 accessible class net/minecraft/world/entity/raid/Raid$RaiderType
 

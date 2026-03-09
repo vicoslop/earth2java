@@ -2,10 +2,10 @@ package slexom.earthtojava.entity.base;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -20,6 +20,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public class E2JBaseShearableCowEntity extends E2JBaseCowEntity implements Shearable {
 
@@ -40,13 +42,15 @@ public class E2JBaseShearableCowEntity extends E2JBaseCowEntity implements Shear
         goalSelector.addGoal(5, eatGrassGoal);
     }
 
-    protected void customServerAiStep() {
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
         eatGrassTimer = eatGrassGoal.getEatAnimationTick();
-        super.customServerAiStep();
+        super.customServerAiStep(level);
     }
 
+    @Override
     public void aiStep() {
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             eatGrassTimer = Math.max(0, eatGrassTimer - 1);
         }
         super.aiStep();
@@ -90,12 +94,13 @@ public class E2JBaseShearableCowEntity extends E2JBaseCowEntity implements Shear
         return isAlive() && !isSheared() && !isBaby();
     }
 
+    @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);
         if (itemStack.is(Items.SHEARS)) {
-            if (!level().isClientSide && readyForShearing()) {
-                shear(SoundSource.PLAYERS);
-                itemStack.hurtAndBreak(1, player, getSlotForHand(hand));
+            if (level() instanceof ServerLevel serverLevel && readyForShearing()) {
+                shear(serverLevel, SoundSource.PLAYERS, itemStack);
+                itemStack.hurtAndBreak(1, player, hand.asEquipmentSlot());
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.CONSUME;
@@ -103,26 +108,29 @@ public class E2JBaseShearableCowEntity extends E2JBaseCowEntity implements Shear
         return super.mobInteract(player, hand);
     }
 
-    public void shear(SoundSource soundSource) {
-        level().playSound(null, this, SoundEvents.SHEEP_SHEAR, soundSource, 1.0F, 1.0F);
+    @Override
+    public void shear(ServerLevel level, SoundSource soundSource, ItemStack tool) {
+        level.playSound(null, this, SoundEvents.SHEEP_SHEAR, soundSource, 1.0F, 1.0F);
         setSheared(true);
         int i = 1 + random.nextInt(3);
         for (int j = 0; j < i; ++j) {
-            ItemEntity itemEntity = spawnAtLocation(wool.getItem(), 1);
+            ItemEntity itemEntity = spawnAtLocation(level, wool.copyWithCount(1), 1.0F);
             if (itemEntity != null) {
                 itemEntity.setDeltaMovement(itemEntity.getDeltaMovement().add((random.nextFloat() - random.nextFloat()) * 0.1F, random.nextFloat() * 0.05F, (random.nextFloat() - random.nextFloat()) * 0.1F));
             }
         }
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putBoolean("Sheared", isSheared());
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("Sheared", isSheared());
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        setSheared(compound.getBoolean("Sheared"));
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        setSheared(input.getBooleanOr("Sheared", false));
     }
 
     @Environment(EnvType.CLIENT)

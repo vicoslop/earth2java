@@ -13,7 +13,7 @@ public final class FurnaceGolemActiveTargetGoal extends NearestAttackableTargetG
     final FurnaceGolemEntity golem;
 
     public FurnaceGolemActiveTargetGoal(FurnaceGolemEntity entity, Class<Mob> targetClass, int reciprocalChance, boolean checkVisibility, boolean checkCanNavigate, @Nullable Predicate<LivingEntity> targetPredicate) {
-        super(entity, targetClass, reciprocalChance, checkVisibility, checkCanNavigate, targetPredicate);
+        super(entity, targetClass, reciprocalChance, checkVisibility, checkCanNavigate, targetPredicate == null ? null : (target, level) -> targetPredicate.test(target));
         golem = entity;
     }
 

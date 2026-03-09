@@ -1,5 +1,5 @@
 {
-    "parent": "block/cube_all",
+    "parent": "block/cube",
     "textures": {
         "particle": "earthtojavamobs:block/rainbow_wool_b",
         "up": "earthtojavamobs:block/rainbow_wool_b",

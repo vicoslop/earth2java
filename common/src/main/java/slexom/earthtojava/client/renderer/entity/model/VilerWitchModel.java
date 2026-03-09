@@ -2,18 +2,14 @@ package slexom.earthtojava.client.renderer.entity.model;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.model.VillagerModel;
+import net.minecraft.client.model.monster.witch.WitchModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartNames;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 
 @Environment(EnvType.CLIENT)
-public class VilerWitchModel<T extends Entity> extends VillagerModel<T> {
-
-    private boolean liftingNose;
+public class VilerWitchModel extends WitchModel {
 
     public VilerWitchModel(ModelPart root) {
         super(root);
@@ -68,7 +64,7 @@ public class VilerWitchModel<T extends Entity> extends VillagerModel<T> {
 //    }
 
     public static LayerDefinition getTexturedModelData() {
-        MeshDefinition modelData = VillagerModel.createBodyModel();
+        MeshDefinition modelData = net.minecraft.client.model.npc.VillagerModel.createBodyModel();
         PartDefinition modelPartData = modelData.getRoot();
         PartDefinition head = modelPartData.addOrReplaceChild(PartNames.HEAD, CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -10.0F, -4.0F, 8.0F, 10.0F, 8.0F), PartPose.ZERO);
         PartDefinition hat = head.addOrReplaceChild(PartNames.HAT, CubeListBuilder.create().texOffs(0, 64).addBox(0.0F, 0.0F, 0.0F, 20.0F, 3.0F, 20.0F), PartPose.offset(-10.0F, -11.03125F, -10.0F));
@@ -89,29 +85,5 @@ public class VilerWitchModel<T extends Entity> extends VillagerModel<T> {
                 , PartPose.offsetAndRotation(0.0F, 3.0F, -1.0F, -0.75F, 0.0F, 0.0F));
         head.addOrReplaceChild("hood", CubeListBuilder.create().texOffs(32, 0).addBox(-0.5F, 0.0F, -0.5F, 9.0F, 11.0F, 9.0F), PartPose.offset(-4.0F, -10.9F, -4.0F));
         return LayerDefinition.create(modelData, 96, 128);
-    }
-
-
-    @Override
-    public void setupAnim(T entity, float limbAngle, float limbDistance, float animationProgress, float headYaw, float headPitch) {
-        super.setupAnim(entity, limbAngle, limbDistance, animationProgress, headYaw, headPitch);
-        nose.setPos(0.0F, -2.0F, 0.0F);
-        float f = 0.01F * (entity.getId() % 10);
-        nose.xRot = Mth.sin(entity.tickCount * f) * 4.5F * 0.017453292F;
-        nose.yRot = 0.0F;
-        nose.zRot = Mth.cos(entity.tickCount * f) * 2.5F * 0.017453292F;
-        if (liftingNose) {
-            nose.setPos(0.0F, 1.0F, -1.5F);
-            nose.xRot = -0.9F;
-        }
-
-    }
-
-    public ModelPart getNose() {
-        return nose;
-    }
-
-    public void setLiftingNose(boolean liftingNose) {
-        this.liftingNose = liftingNose;
     }
 }

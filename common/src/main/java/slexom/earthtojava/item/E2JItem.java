@@ -6,9 +6,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import slexom.earthtojava.utils.Utils;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 public class E2JItem extends Item {
     public E2JItem(Properties properties) {
@@ -17,9 +18,9 @@ public class E2JItem extends Item {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack itemStack, TooltipContext tooltipContext, List<Component> list, TooltipFlag tooltipFlag) {
+    public void appendHoverText(ItemStack itemStack, TooltipContext tooltipContext, TooltipDisplay tooltipDisplay, Consumer<Component> consumer, TooltipFlag tooltipFlag) {
         String translationKey = getDescriptionId() + ".desc";
-        Utils.appendE2JTooltip(translationKey, list);
+        Utils.appendE2JTooltip(translationKey, consumer);
     }
 
 }

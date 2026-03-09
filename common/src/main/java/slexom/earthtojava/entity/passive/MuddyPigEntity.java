@@ -3,7 +3,6 @@ package slexom.earthtojava.entity.passive;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -16,6 +15,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.block.Blocks;
 import slexom.earthtojava.entity.ai.goal.MuddyPigMoveToTargetGoal;
 import slexom.earthtojava.entity.base.E2JBasePigEntity;
@@ -125,14 +126,16 @@ public class MuddyPigEntity extends E2JBasePigEntity {
 		entityData.set(MUDDY_STATE, inMud);
 	}
 
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		compound.putBoolean("IsInMud", isInMuddyState());
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("IsInMud", isInMuddyState());
 	}
 
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		setMuddyState(compound.getBoolean("IsInMud"));
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		setMuddyState(input.getBooleanOr("IsInMud", false));
 	}
 
 	@Environment(EnvType.CLIENT)

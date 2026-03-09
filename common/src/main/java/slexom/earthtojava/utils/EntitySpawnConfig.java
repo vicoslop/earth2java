@@ -29,6 +29,6 @@ public record EntitySpawnConfig(
     }
 
     public MobSpawnSettings.SpawnerData spawnerData() {
-        return new MobSpawnSettings.SpawnerData(entityType(), weight(), groupMin(), groupMax());
+        return new MobSpawnSettings.SpawnerData(entityType(), groupMin(), groupMax());
     }
 }

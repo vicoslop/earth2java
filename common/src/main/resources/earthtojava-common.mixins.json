@@ -12,7 +12,7 @@
   ],
   "client": [
     "CatRendererMixin",
-    "BlockEntityWithoutLevelRendererMixin"
+    "SpecialModelRenderersMixin"
   ],
   "injectors": {
     "defaultRequire": 1

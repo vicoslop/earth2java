@@ -1,34 +1,36 @@
 package slexom.earthtojava.client.renderer.entity.feature;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import me.shedaniel.math.Color;
+import net.minecraft.client.model.QuadrupedModel;
+import net.minecraft.client.model.animal.sheep.SheepFurModel;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.state.SheepRenderState;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
-import slexom.earthtojava.client.renderer.entity.model.RainbowSheepModel;
+import net.minecraft.resources.Identifier;
 import slexom.earthtojava.client.renderer.entity.model.RainbowSheepWoolModel;
-import slexom.earthtojava.entity.passive.RainbowSheepEntity;
+import slexom.earthtojava.client.renderer.entity.state.TexturedSheepRenderState;
 import slexom.earthtojava.init.EntityModelLayersInit;
 
-public class RainbowSheepWoolFeatureRenderer extends RenderLayer<RainbowSheepEntity, RainbowSheepModel<RainbowSheepEntity>> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.parse("earthtojavamobs:textures/mobs/sheep/rainbow_sheep/rainbow_sheep_fur.png");
-    private final RainbowSheepWoolModel<RainbowSheepEntity> sheepModel;
+public class RainbowSheepWoolFeatureRenderer extends RenderLayer<TexturedSheepRenderState, QuadrupedModel<SheepRenderState>> {
+    private static final Identifier TEXTURE = Identifier.parse("earthtojavamobs:textures/mobs/sheep/rainbow_sheep/rainbow_sheep_fur.png");
+    private static final int WOOL_COLOR = 0xFFE6E6E6;
+    private final RainbowSheepWoolModel adultModel;
+    private final SheepFurModel babyModel;
 
-    public RainbowSheepWoolFeatureRenderer(RenderLayerParent<RainbowSheepEntity, RainbowSheepModel<RainbowSheepEntity>> featureRendererContext, EntityModelSet entityModelSet) {
+    public RainbowSheepWoolFeatureRenderer(RenderLayerParent<TexturedSheepRenderState, QuadrupedModel<SheepRenderState>> featureRendererContext, EntityModelSet entityModelSet) {
         super(featureRendererContext);
-        sheepModel = new RainbowSheepWoolModel<>(entityModelSet.bakeLayer(EntityModelLayersInit.RAINBOW_SHEEP_FUR_ENTITY_MODEL_LAYER));
+        this.adultModel = new RainbowSheepWoolModel(entityModelSet.bakeLayer(EntityModelLayersInit.RAINBOW_SHEEP_FUR_ENTITY_MODEL_LAYER));
+        this.babyModel = new SheepFurModel(entityModelSet.bakeLayer(ModelLayers.SHEEP_BABY_WOOL));
     }
 
-    public void render(PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int packedLightIn, RainbowSheepEntity livingEntity, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-        if (!livingEntity.isSheared() && !livingEntity.isInvisible()) {
-            float red = 0.9019608F;
-            float green = 0.9019608F;
-            float blue = 0.9019608F;
-            int color = Color.ofRGB(red, green, blue).getColor();
-            coloredCutoutModelCopyLayerRender(getParentModel(), sheepModel, TEXTURE, matrixStack, vertexConsumerProvider, packedLightIn, livingEntity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, partialTicks, color);
+    @Override
+    public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, TexturedSheepRenderState state, float yRot, float xRot) {
+        if (!state.isSheared) {
+            QuadrupedModel<SheepRenderState> model = state.isBaby ? this.babyModel : this.adultModel;
+            coloredCutoutModelCopyLayerRender(model, TEXTURE, poseStack, submitNodeCollector, lightCoords, state, WOOL_COLOR, 0);
         }
     }
-
 }

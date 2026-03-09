@@ -1,12 +1,8 @@
 package slexom.earthtojava.entity.base;
-
-
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -18,7 +14,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.loot.LootTable;
 
 
 public class E2JBaseMonoColorSheepEntity extends E2JBaseSheepEntity implements Shearable {
@@ -34,14 +29,6 @@ public class E2JBaseMonoColorSheepEntity extends E2JBaseSheepEntity implements S
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(isSheared, (byte) 0);
-    }
-
-    @Override
-    public ResourceKey<LootTable> getDefaultLootTable() {
-        if (isSheared()) {
-            return ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.withDefaultNamespace("entities/sheep"));
-        }
-        return getType().getDefaultLootTable();
     }
 
     public boolean isSheared() {
@@ -65,9 +52,9 @@ public class E2JBaseMonoColorSheepEntity extends E2JBaseSheepEntity implements S
         ItemStack itemStack = player.getItemInHand(hand);
 
         if (itemStack.is(Items.SHEARS)) {
-            if (!level().isClientSide && readyForShearing()) {
-                shear(SoundSource.PLAYERS);
-                itemStack.hurtAndBreak(1, player, getSlotForHand(hand));
+            if (level() instanceof ServerLevel serverLevel && readyForShearing()) {
+                shear(serverLevel, SoundSource.PLAYERS, itemStack);
+                itemStack.hurtAndBreak(1, player, hand.asEquipmentSlot());
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.CONSUME;
@@ -75,12 +62,13 @@ public class E2JBaseMonoColorSheepEntity extends E2JBaseSheepEntity implements S
         return super.mobInteract(player, hand);
     }
 
-    public void shear(SoundSource soundSource) {
-        level().playSound(null, this, SoundEvents.SHEEP_SHEAR, soundSource, 1.0F, 1.0F);
+    @Override
+    public void shear(ServerLevel level, SoundSource soundSource, ItemStack tool) {
+        level.playSound(null, this, SoundEvents.SHEEP_SHEAR, soundSource, 1.0F, 1.0F);
         setSheared(true);
         int i = 1 + random.nextInt(3);
         for (int j = 0; j < i; ++j) {
-            ItemEntity itemEntity = spawnAtLocation(wool.getItem(), 1);
+            ItemEntity itemEntity = spawnAtLocation(level, wool.copyWithCount(1), 1.0F);
             if (itemEntity != null) {
                 itemEntity.setDeltaMovement(itemEntity.getDeltaMovement().add((random.nextFloat() - random.nextFloat()) * 0.1F, random.nextFloat() * 0.05F, (random.nextFloat() - random.nextFloat()) * 0.1F));
             }

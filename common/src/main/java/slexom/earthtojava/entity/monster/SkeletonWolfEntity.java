@@ -1,51 +1,54 @@
 package slexom.earthtojava.entity.monster;
 
-
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.TimeUtil;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.Nullable;
 import slexom.earthtojava.init.SoundEventsInit;
-
-import java.util.UUID;
 
 public class SkeletonWolfEntity extends Monster implements NeutralMob {
 
-	protected static final EntityDataAccessor<Integer> ANGER_TIME = SynchedEntityData.defineId(SkeletonWolfEntity.class, EntityDataSerializers.INT );
+	protected static final EntityDataAccessor<Long> ANGER_TIME = SynchedEntityData.defineId(SkeletonWolfEntity.class,
+			EntityDataSerializers.LONG);
 	private static final UniformInt ANGER_TIME_RANGE = TimeUtil.rangeOfSeconds(20, 39);
 
 	private float headRotationCourse;
 	private float headRotationCourseOld;
-	private UUID targetUuid;
+	private EntityReference<LivingEntity> targetReference;
 
 	public SkeletonWolfEntity(EntityType<SkeletonWolfEntity> type, Level world) {
 		super(type, world);
 	}
 
 	public static AttributeSupplier.Builder createSkeletonWolfAttributes() {
-		return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3D).add(Attributes.MAX_HEALTH, 10.0D).add(Attributes.ATTACK_DAMAGE, 4.0D);
+		return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3D).add(Attributes.MAX_HEALTH, 10.0D)
+				.add(Attributes.ATTACK_DAMAGE, 4.0D);
 	}
 
 	@Override
@@ -63,17 +66,27 @@ public class SkeletonWolfEntity extends Monster implements NeutralMob {
 
 	@Override
 	protected SoundEvent getAmbientSound() {
+		if (isOnFire()) {
+			return null;
+		}
+
+		SoundEvent sound;
 		if (isAngry()) {
-			return SoundEventsInit.SKELETON_WOLF_GROWL.get();
+			sound = SoundEventsInit.SKELETON_WOLF_GROWL.get();
+		} else if (random.nextInt(3) == 0 && getHealth() < 10.0F) {
+			sound = SoundEventsInit.SKELETON_WOLF_WHINE.get();
+		} else {
+			sound = SoundEventsInit.SKELETON_WOLF_AMBIENT.get();
 		}
-		if (random.nextInt(3) == 0 && getHealth() < 10.0F) {
-			return SoundEventsInit.SKELETON_WOLF_WHINE.get();
-		}
-		return SoundEventsInit.SKELETON_WOLF_AMBIENT.get();
+		return sound;
 	}
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSourceIn) {
+		if (damageSourceIn.is(DamageTypeTags.IS_FIRE)) {
+			return null;
+		}
+
 		return SoundEventsInit.SKELETON_WOLF_HURT.get();
 	}
 
@@ -84,25 +97,37 @@ public class SkeletonWolfEntity extends Monster implements NeutralMob {
 
 	@Override
 	protected void playStepSound(BlockPos pos, BlockState blockIn) {
-		playSound(SoundEventsInit.SKELETON_WOLF_STEP.get(), 0.35F, 1.0F);
+		if (!isOnFire() && random.nextFloat() < 0.15F) {
+			playSound(SoundEventsInit.SKELETON_WOLF_STEP.get(), 0.12F, 1.0F);
+		}
+	}
+
+	@Override
+	protected float getSoundVolume() {
+		return 0.4F;
+	}
+
+	@Override
+	public int getAmbientSoundInterval() {
+		return 160;
 	}
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
-		builder.define(ANGER_TIME, 0);
+		builder.define(ANGER_TIME, -1L);
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag compound) {
-		super.addAdditionalSaveData(compound);
-		addPersistentAngerSaveData(compound);
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		addPersistentAngerSaveData(output);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag compound) {
-		super.readAdditionalSaveData(compound);
-		readPersistentAngerSaveData(level(), compound);
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		readPersistentAngerSaveData(level(), input);
 	}
 
 	@Environment(EnvType.CLIENT)
@@ -113,35 +138,31 @@ public class SkeletonWolfEntity extends Monster implements NeutralMob {
 		return ((float) Math.PI / 5F);
 	}
 
-
-	public int getRemainingPersistentAngerTime() {
+	public long getPersistentAngerEndTime() {
 		return entityData.get(ANGER_TIME);
 	}
 
-	public void setRemainingPersistentAngerTime(int ticks) {
-		entityData.set(ANGER_TIME, ticks);
+	public void setPersistentAngerEndTime(long endTime) {
+		entityData.set(ANGER_TIME, endTime);
 	}
 
 	public void startPersistentAngerTimer() {
-		setRemainingPersistentAngerTime(ANGER_TIME_RANGE.sample(random));
+		setTimeToRemainAngry(ANGER_TIME_RANGE.sample(random));
 	}
 
 	@Nullable
-	public UUID getPersistentAngerTarget() {
-		return targetUuid;
+	public EntityReference<LivingEntity> getPersistentAngerTarget() {
+		return targetReference;
 	}
 
-	public void setPersistentAngerTarget(@Nullable UUID uuid) {
-		targetUuid = uuid;
+	public void setPersistentAngerTarget(@Nullable EntityReference<LivingEntity> target) {
+		targetReference = target;
 	}
 
 	@Override
 	public void aiStep() {
 		super.aiStep();
-		if (isAlive() && isSunBurnTick()) {
-			igniteForSeconds(8);
-		}
-		if (!level().isClientSide) {
+		if (!level().isClientSide()) {
 			updatePersistentAnger((ServerLevel) level(), true);
 		}
 	}
@@ -156,4 +177,3 @@ public class SkeletonWolfEntity extends Monster implements NeutralMob {
 	}
 
 }
- 
